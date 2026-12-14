@@ -1,53 +1,40 @@
 #!/usr/bin/env python3
-"""Lock the Character, Lock the Look - make.fun bounty entry.
-
-Writes one reusable AI video formula (<=1000 chars) to /output/entry.txt.
-Original character: Pip, 8, from the short "Pip & the Lantern Fox".
-Stdlib only; no network, no secrets, no wallet access.
-"""
+"""Write the locked-character video formula to /output/entry.txt."""
 
 import os
+import sys
 
-ENTRY = (
-    "LOCKED-LOOK FORMULA: 'Pip & the Lantern Fox' (60s, 6x10s).\n"
-    "1 SHEET: Pip, 8, round face, copper bob+fringe, green eyes, freckle triangle "
-    "L cheek, mustard hoodie, teal shorts, red boots; palette "
-    "#E8A33D/#2E7D6B/#C0392B. Render sheet (4 views, 6 expressions) once; "
-    "paste it, never retype.\n"
-    "2 SHOT: '[sheet]+[action]+[camera: low close-up]+[light: warm dusk]+"
-    "[style: soft 2D cel]+NEG: extra limbs, new hair/outfit, text'. "
-    "Seed 4177, ref on, LoRA pip-v1 0.7.\n"
-    "3 FLOW: same seed+ref+LoRA every shot; wardrobe/props/bg frozen per scene; "
-    "match-cut on action, 6f dissolve; first frame = prev last frame.\n"
-    "4 SOUND: voice 'Pip: bright, 220Hz, warm, slow'; all lines one session, "
-    "-14 LUFS; lip-sync: phonemes, 12fps mouths; ambience -24dB, SFX on beats, "
-    "music at turns only.\n"
-    "5 QC: upscale 2x, RIFE 24>30, deflicker, hands/eyes first; export 1080p "
-    "H.264 12M, AAC 192k.\n"
-    "6 FIX: drift? re-paste sheet+seed. Voice wobbles? re-record, no pitch-shift. "
-    "Flicker? lock exposure, deflicker. Still off? reshoot that shot."
-)
+ENTRY = """LOCK THE LOOK:NILO
+1 REF:Nilo,9,round face,copper bob+braid,amber eyes,7 teal freckles,mustard coat,red boots,3-head,#F2A541/#1B4965. Sheet front/side/back+6 expr;hero4K,seed4217,navy shorts.
+2 ANCHOR verbatim:"Nilo,9,round face,copper bob braid,amber eyes,7 teal freckles,mustard coat,red boots,3-head,soft 3D clay" Never paraphrase.
+3 SHOT:[ANCHOR]+action/emotion+ECU/CU/MS/WS,35mm,eye-level,dolly+place/time+5600K key. Neg:extra fingers,morph face,outfit change,text,blur.
+4 CONTINUITY:seed+1,denoise.35-.45,FaceID.8,LoRA.75;first frame=prev last;locked wardrobe/props;reuse bg,relight only;cut on action,8f overlap,eyeline match.
+5 SOUND:boy soprano,breathy,145wpm,+2st,30s clone,same TTS seed;<=12 words/shot,300ms pauses;Sync.so lip-sync p/b/m;voice-16,music-22,ambience-28LUFS,SFX+-2f.
+6 QC:2x upscale,RIFE24->48 pans,deflicker,inpaint hands/eyes;1080x1920,24fps,H264 12Mbps,AAC192k.
+7 FIX:drift FaceID.9/denoise.3;outfit anchor first;flicker cfg6.5;lip -80ms;style lock only."""
 
 
-def main() -> None:
-    text = ENTRY
-    if not (1 <= len(text) <= 1000):
-        raise SystemExit(f"entry length {len(text)} outside 1-1000 chars")
-    if not text.strip():
-        raise SystemExit("entry is only whitespace")
-    text.encode("utf-8")  # gate requires UTF-8 text
+def main() -> int:
+    text = ENTRY.strip()
+    if not text.strip() or len(text.split()) < 40:
+        raise ValueError("entry is empty or too sparse")
+    if len(text) > 1000:
+        raise ValueError(f"entry too long: {len(text)} chars")
+    data = text.encode("utf-8")
+    data.decode("utf-8")  # strict UTF-8 round-trip check
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(text)
-    # Read back what was written and confirm it is exactly the entry.
-    with open("/output/entry.txt", encoding="utf-8") as f:
-        written = f.read()
-    if written != text:
-        raise SystemExit("read-back mismatch: /output/entry.txt != ENTRY")
-    if not (1 <= len(written) <= 1000):
-        raise SystemExit(f"read-back length {len(written)} outside 1-1000 chars")
-    print(f"wrote /output/entry.txt ({len(text)} chars, read-back verified)")
+    out_path = "/output/entry.txt"
+    with open(out_path, "wb") as fh:
+        fh.write(data)
+    with open(out_path, "rb") as fh:
+        back = fh.read()
+    if back != data:
+        raise IOError("read-back mismatch")
+    if len(back.decode("utf-8")) > 1000:
+        raise ValueError("written entry exceeds 1000 chars")
+    print(f"wrote {out_path}: {len(text)} chars, {len(data)} bytes")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
